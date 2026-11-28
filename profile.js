@@ -89,6 +89,7 @@
       amplificationTotal: averageComplete ? total : null,
       amplificationSlots: averageSlots.map(item => ({ slot: item.slot, level: item.kind === null ? null : item.kind === '증폭' ? item.level : 0 })),
       setName: clean(set?.querySelector('a')?.textContent) || null,
+      setGrade: [...(set?.querySelector('a')?.classList || [])].find(name => /^item_c\d{1,2}$/.test(name)) || null,
       oathName: clean(oath?.querySelector('a')?.textContent) || null,
       oathPoints: oathMatch ? number(oathMatch[1]) : null,
       blackAbyss: fullEquipment ? items.filter(item => item.blackAbyss).map(item => item.slot) : null,

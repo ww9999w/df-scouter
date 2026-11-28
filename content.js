@@ -59,7 +59,8 @@
     .weapon-upgrade{color:#36393f;font-weight:600}.weapon-upgrade.amp{color:#db00db}
     .weapon-refine{color:#898c92}.weapon-refine.max{color:#3992ff;font-weight:600}
     .item_c0{color:#000}.item_c1{color:#555}.item_c2{color:#00a6ac}.item_c3{color:#5001bc}.item_c4{color:#db00db}
-    .item_c5{color:#da0000}.item_c6{color:#b75601}.item_c7{color:#d39500}
+    .item_c5{color:#da0000}.item_c6{color:#b75601}.item_c7{color:#d39500}.item_c10,.item_c11,.item_c12{color:#898c92}
+    .set-name-graded{font-weight:500}
     .item_c8,.item_c9{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
     .item_c8{background-image:-webkit-linear-gradient(top,#ff9600,#a52fc8)}.item_c9{background-image:-webkit-linear-gradient(top,#28d931,#33acea)}
     .label{color:#898c92}.set-name{color:#62666e}.gear-icon{width:20px;height:20px;object-fit:contain;vertical-align:middle}
@@ -298,9 +299,8 @@
   }
   function weaponLine(weapon) {
     const line = element('div', 'weapon-line');
-    line.append(element('span', 'label', '무기'));
     if (!weapon || !weapon.name || weapon.name === '-') {
-      line.append(element('span', 'unavailable', weapon ? '미착용' : '무기 미확인'));
+      line.append(element('span', 'unavailable', weapon ? '무기 미착용' : '무기 미확인'));
       return line;
     }
     const grade = weapon.grade && /^item_c\d{1,2}$/.test(weapon.grade) ? ` ${weapon.grade}` : '';
@@ -329,7 +329,9 @@
     const averageTitle = d.averageAmplification === null ? '11부위 장비 정보를 모두 확인하지 못했습니다.' :
       `무기·칭호 제외 11부위 증폭 합계 ${d.amplificationTotal} ÷ 11. 강화·미증폭은 0.\n${d.amplificationSlots.map(item => `${item.slot} ${item.level}`).join(', ')}`;
     const equipmentGroup = element('span', 'equipment-group');
-    equipmentGroup.append(element('span', 'set-name', d.setName || '미확인'));
+    const setGrade = d.setName && d.setGrade && /^item_c\d{1,2}$/.test(d.setGrade) ? d.setGrade : null;
+    // Grade color replaces the default set-name color (set-name is declared later in the CSS).
+    equipmentGroup.append(element('span', setGrade ? `set-name-graded ${setGrade}` : 'set-name', d.setName || '미확인'));
     const average = element('span', 'average', d.averageAmplification === null ? '증폭 미확인' : `+${fmt(d.averageAmplification)}증폭`);
     average.title = averageTitle;
     equipmentGroup.append(average);
