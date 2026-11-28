@@ -1,0 +1,51 @@
+name: Release
+
+# Push a tag like v2.6.0 to publish a release with df-scouter.zip attached.
+# Release notes come from docs/release-notes/<tag>.md when that file exists.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check manifest version matches tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="$(jq -r .version manifest.json)"
+          if [ "v${version}" != "${tag}" ]; then
+            echo "::error::manifest.json version ${version} does not match tag ${tag}"
+            exit 1
+          fi
+
+      - name: Build df-scouter.zip
+        run: |
+          zip -r df-scouter.zip manifest.json background.js capture.js content.js content.css profile.js \
+            assets vendor icons/icon-16.png icons/icon-32.png icons/icon-48.png icons/icon-128.png
+          unzip -l df-scouter.zip
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          notes="docs/release-notes/${tag}.md"
+          title="DF Scouter ${tag}"
+          if [ -f "${notes}" ]; then
+            heading="$(head -n1 "${notes}" | sed -n 's/^# //p')"
+            if [ -n "${heading}" ]; then
+              title="${heading}"
+              tail -n +2 "${notes}" | sed '/./,$!d' > /tmp/notes.md
+            else
+              cp "${notes}" /tmp/notes.md
+            fi
+            gh release create "${tag}" df-scouter.zip --title "${title}" --notes-file /tmp/notes.md
+          else
+            gh release create "${tag}" df-scouter.zip --title "${title}" --generate-notes
+          fi
