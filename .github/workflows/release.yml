@@ -1,13 +1,22 @@
 name: Release
 
-# Push a tag like v2.6.0 to publish a release with df-scouter.zip attached.
-# Release notes come from docs/release-notes/<tag>.md when that file exists.
+# Publishes a release with df-scouter.zip whenever main carries a manifest.json
+# version that has no release yet. Bump the version in a PR; merging it releases.
+# Pushing a v* tag manually still works too.
+# Release notes come from docs/release-notes/v<version>.md when that file exists
+# (its first "# " line becomes the release title).
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -15,28 +24,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check manifest version matches tag
+      - name: Resolve version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          version="$(jq -r .version manifest.json)"
-          if [ "v${version}" != "${tag}" ]; then
-            echo "::error::manifest.json version ${version} does not match tag ${tag}"
+          tag="v$(jq -r .version manifest.json)"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
+            echo "::error::manifest.json version ${tag} does not match tag ${GITHUB_REF_NAME}"
             exit 1
           fi
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
 
       - name: Build df-scouter.zip
+        if: steps.version.outputs.skip == 'false'
         run: |
           zip -r df-scouter.zip manifest.json background.js capture.js content.js content.css profile.js \
             assets vendor icons/icon-16.png icons/icon-32.png icons/icon-48.png icons/icon-128.png
           unzip -l df-scouter.zip
 
       - name: Create release
+        if: steps.version.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          notes="docs/release-notes/${tag}.md"
-          title="DF Scouter ${tag}"
+          notes="docs/release-notes/${TAG}.md"
+          title="DF Scouter ${TAG}"
           if [ -f "${notes}" ]; then
             heading="$(head -n1 "${notes}" | sed -n 's/^# //p')"
             if [ -n "${heading}" ]; then
@@ -45,7 +65,8 @@ jobs:
             else
               cp "${notes}" /tmp/notes.md
             fi
-            gh release create "${tag}" df-scouter.zip --title "${title}" --notes-file /tmp/notes.md
+            set -- --notes-file /tmp/notes.md
           else
-            gh release create "${tag}" df-scouter.zip --title "${title}" --generate-notes
+            set -- --generate-notes
           fi
+          gh release create "${TAG}" df-scouter.zip --target "${GITHUB_SHA}" --title "${title}" "$@"
