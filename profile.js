@@ -49,13 +49,17 @@
       if (slotIndex < 0 || slotIndex >= SLOTS.length) continue;
       const nameEl = cell.querySelector('.itemmore .original') || cell.querySelector('.itemmore [class*="item_c"]');
       const upgradeText = clean(row.lastElementChild?.textContent);
-      const match = upgradeText.match(/^\+?(\d+)\s*(강화|증폭)$/u);
+      // e.g. "+13강화", "+12증폭(8)" — the parenthesized number is the weapon refine level.
+      const match = upgradeText.match(/^\+?(\d+)\s*(강화|증폭)(?:\s*\(\s*(\d+)\s*\))?$/u);
+      const none = /^(?:-|없음|미강화|0)$/u.test(upgradeText);
       const name = clean(nameEl?.textContent);
       const precision = uniquePrecision(name, icon);
       items.push({
         slot: SLOTS[slotIndex], slotIndex, name, id: cell.getAttribute('data-id'),
-        kind: match ? match[2] : (/^(?:-|없음|미강화|0)$/u.test(upgradeText) ? '없음' : null),
-        level: match ? number(match[1]) : (/^(?:-|없음|미강화|0)$/u.test(upgradeText) ? 0 : null),
+        kind: match ? match[2] : (none ? '없음' : null),
+        level: match ? number(match[1]) : (none ? 0 : null),
+        refine: match ? (match[3] === undefined ? 0 : number(match[3])) : (none ? 0 : null),
+        grade: [...(nameEl?.classList || [])].find(name => /^item_c\d{1,2}$/.test(name)) || null,
         classes: [...(nameEl?.classList || [])],
         blackAbyss: /^흑아\s*[:：]/u.test(name),
         unique: UNIQUE_NAMES.has(name),

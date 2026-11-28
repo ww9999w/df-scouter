@@ -53,6 +53,15 @@
     .equipment-line{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;padding:1px 0 3px}
     .equipment-group,.oath-group,.black-count{display:inline-flex;align-items:center;gap:5px;flex:none}
     .oath-line{display:flex;align-items:center;gap:5px;padding:0 0 3px;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+    .weapon-line{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;padding:1px 0 2px}
+    .weapon-name{font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .weapon-upgrade,.weapon-refine{flex:none;font-variant-numeric:tabular-nums}
+    .weapon-upgrade{color:#36393f;font-weight:600}.weapon-upgrade.amp{color:#db00db}
+    .weapon-refine{color:#898c92}.weapon-refine.max{color:#3992ff;font-weight:600}
+    .item_c0{color:#000}.item_c1{color:#555}.item_c2{color:#00a6ac}.item_c3{color:#5001bc}.item_c4{color:#db00db}
+    .item_c5{color:#da0000}.item_c6{color:#b75601}.item_c7{color:#d39500}
+    .item_c8,.item_c9{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+    .item_c8{background-image:-webkit-linear-gradient(top,#ff9600,#a52fc8)}.item_c9{background-image:-webkit-linear-gradient(top,#28d931,#33acea)}
     .label{color:#898c92}.set-name{color:#62666e}.gear-icon{width:20px;height:20px;object-fit:contain;vertical-align:middle}
     .unique-icons:empty{display:none}.average{color:#db00db;font-weight:600;font-variant-numeric:tabular-nums}
     .oath-name{font-weight:500}.oath-muted{color:#aaa}.oath-purple{color:#B36BFF}.oath-magenta{color:#FF00FF}
@@ -287,6 +296,26 @@
     }
     return unique;
   }
+  function weaponLine(weapon) {
+    const line = element('div', 'weapon-line');
+    line.append(element('span', 'label', '무기'));
+    if (!weapon || !weapon.name || weapon.name === '-') {
+      line.append(element('span', 'unavailable', weapon ? '미착용' : '무기 미확인'));
+      return line;
+    }
+    const grade = weapon.grade && /^item_c\d{1,2}$/.test(weapon.grade) ? ` ${weapon.grade}` : '';
+    const name = element('span', `weapon-name${grade}`, weapon.name);
+    name.title = weapon.name;
+    let upgradeText;
+    if (weapon.kind === '강화' || weapon.kind === '증폭') upgradeText = `+${weapon.level}${weapon.kind}`;
+    else if (weapon.kind === '없음') upgradeText = '미강화';
+    else upgradeText = '강화 미확인';
+    const upgrade = element('span', `weapon-upgrade${weapon.kind === '증폭' ? ' amp' : ''}${weapon.kind === null ? ' unavailable' : ''}`, upgradeText);
+    line.append(name, upgrade);
+    if (weapon.refine === null) line.append(element('span', 'weapon-refine unavailable', '재련 미확인'));
+    else if (weapon.refine > 0) line.append(element('span', `weapon-refine${weapon.refine >= 8 ? ' max' : ''}`, `재련 ${weapon.refine}`));
+    return line;
+  }
   function renderPanel(state, model) {
     const snapshot = model?.snapshot;
     if (!snapshot) { state.panel.hidden = true; return; }
@@ -325,7 +354,7 @@
     footer.append(time);
     if (model.status === 'loading') footer.append(element('span', 'status', '새 정보 조회 중'));
     if (model.status === 'error') footer.append(element('span', 'status', '갱신 실패 · 이전 조회 정보'));
-    card.append(equipmentLine, oathLine, footer);
+    card.append(weaponLine(d.weapon), equipmentLine, oathLine, footer);
     if (snapshot.warnings.length || model.error) {
       card.append(element('div', 'note', [model.error, ...snapshot.warnings].filter(Boolean).join(' / ')));
     }
